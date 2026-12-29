@@ -59,6 +59,17 @@ From a sibling `c64ermu` checkout (`../c64ermu`), `./scripts/build.sh retro-net-
 
 GitHub Actions also builds and tests macOS Universal2, Windows x86\_64 (MSVC), Linux x86\_64, and Linux ARM64 automatically via [`.github/workflows/build.yml`](.github/workflows/build.yml).
 
+## Testing Architecture (2-Tier Hybrid Split)
+
+- **Tier 1 — Standalone CTest Suite (this repository, zero emulator dependency):**
+  - `test_retro_net_proxy`: CLI parsing, loopback/CIDR ACLs, CA bundle validation, live TCP HTTP/HTTPS & CNP listeners, C ABI lifecycle, and live UDP `BSRP1` auto-discovery.
+  - `test_proxy_engine`: SSRF/redirect/forged-token guards, HTML/CSS/mobile UA lowering, Tier-1 JSON-LD hydration, image dimension-bomb guards, CIELAB/Koala/HiRes/Sprite/VDC 640×200 & 640×400 encoders, and cross-host cookie isolation.
+  - `test_retro_js_engine`: Tier-2 JS sandbox abuse guards (infinite loop, string bomb, recursion, DOM cap), SSRF `fetch()`/`location.href` blocking, forged `/__c64js/` 404s, and interactive DOM round-trip.
+  - `test_cnp_and_discovery`: CNP framing/checksum NAKs, SSRF/socket-cap/offline guards, 256-byte chunked multiplexing, and `BSRP1` wire validation + 8/s rate limiting.
+  - Run with `./build.sh test` or `ctest --test-dir build --output-on-failure` (also executed on macOS, Linux x86\_64/ARM64, and Windows MSVC in GitHub Actions).
+- **Tier 2 — Full-Stack Emulator Integration (in `c64ermu`):**
+  - Live 6510/65816 execution, `HostNetRelay`, `Rs232HayesModemBridge`, BreadSurf/Contiki/C64 OS interop, CFG/CLI/Menu wiring, Apple App Store lock, and Competition Mode stripping remain in `c64ermu`, alongside an optional sibling/env parity check (`scripts/check_retro_net_proxy_parity.py` and `RetroNetProxyTest.EmbeddedCoreMatchesSiblingStandaloneRepoIfPresent`).
+
 ## Parity With `c64ermu`
 
 All 13 shared core files (`retro_net_proxy.{hpp,cpp}`, `retro_js_engine.{hpp,cpp}`, `cnp_server.{hpp,cpp}`, `proxy_discovery.{hpp,cpp}`, `destination_policy.hpp`, `ip_address.{hpp,cpp}`, `png_loader.{hpp,cpp}`) are kept **byte-for-byte identical** with `c64ermu`:

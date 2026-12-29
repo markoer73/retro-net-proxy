@@ -95,7 +95,7 @@ Usage: ./build.sh [targets...] [options]
 
 Targets (case-insensitive, repeatable):
   local                Build native retro-net-proxy CLI and run unit/security tests [default]
-  test / tests         Build and run CTest suite (test_retro_net_proxy)
+  test / tests         Build and run full Tier 1 CTest suite (4 standalone targets)
   macos                Build macOS Universal2 CLI + SwiftUI Menu Bar App (.dmg)
                        Add -nz/--notarize to Developer ID sign, notarize & staple
                        Add --app-store to also build sandboxed Mac App Store .pkg
@@ -358,12 +358,8 @@ build_local() {
     cmake -S "$PROXY_DIR" -B "$bdir" "${gen_args[@]+"${gen_args[@]}"}" \
         -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
         -DBUILD_TESTING=ON
-    cmake --build "$bdir" --target retro-net-proxy test_retro_net_proxy --parallel
-    if [ "$run_ctest" = "true" ]; then
-        ctest --test-dir "$bdir" --output-on-failure
-    else
-        "$bdir/test_retro_net_proxy"
-    fi
+    cmake --build "$bdir" --target retro-net-proxy test_retro_net_proxy test_proxy_engine test_retro_js_engine test_cnp_and_discovery --parallel
+    ctest --test-dir "$bdir" --output-on-failure
 }
 
 NOTARY_ARGS=()
@@ -402,9 +398,9 @@ build_macos_universal_slices() {
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
         -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
         -DBUILD_TESTING=ON
-    cmake --build "$b_arm" --target retro-net-proxy test_retro_net_proxy --parallel
+    cmake --build "$b_arm" --target retro-net-proxy test_retro_net_proxy test_proxy_engine test_retro_js_engine test_cnp_and_discovery --parallel
     if [ "$(uname -m)" = "arm64" ]; then
-        "$b_arm/test_retro_net_proxy"
+        ctest --test-dir "$b_arm" --output-on-failure
     fi
 
     cmake -S "$PROXY_DIR" -B "$b_x64" "${gen_args[@]+"${gen_args[@]}"}" \
@@ -412,9 +408,9 @@ build_macos_universal_slices() {
         -DCMAKE_OSX_ARCHITECTURES=x86_64 \
         -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
         -DBUILD_TESTING=ON
-    cmake --build "$b_x64" --target retro-net-proxy test_retro_net_proxy --parallel
+    cmake --build "$b_x64" --target retro-net-proxy test_retro_net_proxy test_proxy_engine test_retro_js_engine test_cnp_and_discovery --parallel
     if [ "$(uname -m)" = "x86_64" ]; then
-        "$b_x64/test_retro_net_proxy"
+        ctest --test-dir "$b_x64" --output-on-failure
     fi
 }
 
@@ -738,8 +734,8 @@ DOCKERFILE
                 -DRETRO_PROXY_VENDOR_CURL=ON \
                 -DRETRO_PROXY_STATIC_RUNTIME=ON \
                 -DBUILD_TESTING=ON
-            cmake --build '${b_in_container}' --target retro-net-proxy test_retro_net_proxy --parallel
-            '${b_in_container}/test_retro_net_proxy'
+            cmake --build '${b_in_container}' --target retro-net-proxy test_retro_net_proxy test_proxy_engine test_retro_js_engine test_cnp_and_discovery --parallel
+            ctest --test-dir '${b_in_container}' --output-on-failure
             strip '${b_in_container}/retro-net-proxy'
             file '${b_in_container}/retro-net-proxy'
             ldd '${b_in_container}/retro-net-proxy'

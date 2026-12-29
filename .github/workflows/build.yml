@@ -57,8 +57,8 @@ jobs:
             -DRETRO_PROXY_VENDOR_CURL=ON \
             -DRETRO_PROXY_STATIC_RUNTIME=ON \
             -DBUILD_TESTING=ON
-          cmake --build build --target retro-net-proxy test_retro_net_proxy
-          ./build/test_retro_net_proxy
+          cmake --build build --target retro-net-proxy test_retro_net_proxy test_proxy_engine test_retro_js_engine test_cnp_and_discovery
+          ctest --test-dir build --output-on-failure
           strip build/retro-net-proxy
           file build/retro-net-proxy
           ldd build/retro-net-proxy
@@ -83,8 +83,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release `
             -DRETRO_PROXY_VENDOR_CURL=ON `
             -DBUILD_TESTING=ON
-          cmake --build build --config Release --target retro-net-proxy test_retro_net_proxy
-          .\build\Release\test_retro_net_proxy.exe
+          cmake --build build --config Release --target retro-net-proxy test_retro_net_proxy test_proxy_engine test_retro_js_engine test_cnp_and_discovery
+          ctest --test-dir build -C Release --output-on-failure
           New-Item -ItemType Directory -Force -Path dist\retro-net-proxy-windows-x86_64 | Out-Null
           Copy-Item build\Release\retro-net-proxy.exe dist\retro-net-proxy-windows-x86_64\retro-net-proxy.exe
           Copy-Item LICENSE dist\retro-net-proxy-windows-x86_64\LICENSE

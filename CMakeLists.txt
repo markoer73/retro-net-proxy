@@ -352,12 +352,19 @@ if(RETRO_PROXY_STATIC_RUNTIME AND NOT APPLE AND NOT MSVC)
 endif()
 
 if(BUILD_TESTING)
-  add_executable(test_retro_net_proxy
-    tests/test_retro_net_proxy.cpp
+  foreach(_test_target
+    test_retro_net_proxy
+    test_proxy_engine
+    test_retro_js_engine
+    test_cnp_and_discovery
   )
-  target_link_libraries(test_retro_net_proxy PRIVATE retro_net_proxy_lib)
-  if(RETRO_PROXY_STATIC_RUNTIME AND NOT APPLE AND NOT MSVC)
-    target_link_options(test_retro_net_proxy PRIVATE -static-libgcc -static-libstdc++)
-  endif()
-  add_test(NAME test_retro_net_proxy COMMAND test_retro_net_proxy)
+    add_executable(${_test_target}
+      tests/${_test_target}.cpp
+    )
+    target_link_libraries(${_test_target} PRIVATE retro_net_proxy_lib)
+    if(RETRO_PROXY_STATIC_RUNTIME AND NOT APPLE AND NOT MSVC)
+      target_link_options(${_test_target} PRIVATE -static-libgcc -static-libstdc++)
+    endif()
+    add_test(NAME ${_test_target} COMMAND ${_test_target})
+  endforeach()
 endif()
