@@ -1,0 +1,92 @@
+name: Retro Net Proxy Multi-OS Build
+# Builds and tests standalone retro-net-proxy binaries across macOS Universal2,
+# Windows x86_64, Linux x86_64, and Linux ARM64 (Raspberry Pi 64-bit).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos-universal:
+    name: macOS Universal2 (arm64 + x86_64)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build arm64 + x86_64 and lipo Universal2
+        run: |
+          set -euo pipefail
+          brew install ninja
+          ./build.sh macos-cli --out-dir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retro-net-proxy-macos-universal
+          path: dist/retro-net-proxy-macos-universal.tar.gz
+
+  build-linux:
+    name: Linux (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            runner: ubuntu-22.04
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build build-essential python3 file
+      - name: Build, test, and package (${{ matrix.target }})
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DRETRO_PROXY_VENDOR_CURL=ON \
+            -DRETRO_PROXY_STATIC_RUNTIME=ON \
+            -DBUILD_TESTING=ON
+          cmake --build build --target retro-net-proxy test_retro_net_proxy
+          ./build/test_retro_net_proxy
+          strip build/retro-net-proxy
+          file build/retro-net-proxy
+          ldd build/retro-net-proxy
+          mkdir -p "dist/retro-net-proxy-${{ matrix.target }}"
+          cp build/retro-net-proxy "dist/retro-net-proxy-${{ matrix.target }}/retro-net-proxy"
+          cp LICENSE "dist/retro-net-proxy-${{ matrix.target }}/LICENSE"
+          tar -czf "dist/retro-net-proxy-${{ matrix.target }}.tar.gz" -C dist "retro-net-proxy-${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retro-net-proxy-${{ matrix.target }}
+          path: dist/retro-net-proxy-${{ matrix.target }}.tar.gz
+
+  build-windows-x86_64:
+    name: Windows x86_64 (MSVC + Schannel)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure, build, and test
+        shell: pwsh
+        run: |
+          cmake -S . -B build `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DRETRO_PROXY_VENDOR_CURL=ON `
+            -DBUILD_TESTING=ON
+          cmake --build build --config Release --target retro-net-proxy test_retro_net_proxy
+          .\build\Release\test_retro_net_proxy.exe
+          New-Item -ItemType Directory -Force -Path dist\retro-net-proxy-windows-x86_64 | Out-Null
+          Copy-Item build\Release\retro-net-proxy.exe dist\retro-net-proxy-windows-x86_64\retro-net-proxy.exe
+          Copy-Item LICENSE dist\retro-net-proxy-windows-x86_64\LICENSE
+          Compress-Archive -Path dist\retro-net-proxy-windows-x86_64 -DestinationPath dist\retro-net-proxy-windows-x86_64.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retro-net-proxy-windows-x86_64
+          path: dist/retro-net-proxy-windows-x86_64.zip
